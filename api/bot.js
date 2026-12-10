@@ -76,8 +76,7 @@ bot.start(async (ctx) => ctx.reply(homeText(safeName(ctx)), mainKeyboard(ctx)))
 bot.command('menu', async (ctx) => ctx.reply(homeText(safeName(ctx)), mainKeyboard(ctx)))
 bot.hears('🔐 Panel administratora', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Brak uprawnień.', keyboard)
-  ctx.session.awaitingAdminPassword = true
-  return ctx.reply('Panel administratora jest chroniony. Wpisz hasło dostępu:')
+  return ctx.reply('Otwórz panel i zaloguj się swoim kontem Telegram. Nie wysyłaj hasła na czacie.', Markup.inlineKeyboard([[Markup.button.url('Otwórz dashboard', ADMIN_DASHBOARD_URL)]]))
 })
 bot.hears('Konto osobiste', async (ctx) => ctx.reply(accountText(ctx), Markup.inlineKeyboard([
   [Markup.button.callback('Moje referały', 'referrals'), Markup.button.callback('Zakupy', 'orders')],
@@ -99,21 +98,13 @@ bot.action(/^pay:(.+)$/, async (ctx) => { await ctx.answerCbQuery(); const p = p
 bot.action('confirm', async (ctx) => { await ctx.answerCbQuery('Zamówienie przyjęte'); return ctx.editMessageText(`Dziękujemy. Zamówienie ${ctx.session.orderId || orderId()} zostało przyjęte do weryfikacji. Operator skontaktuje się z Tobą w tej rozmowie.`, Markup.inlineKeyboard([[Markup.button.callback('🏠 Dom', 'home')]])) })
 for (const action of ['referrals', 'orders', 'points', 'coupon', 'reservations']) bot.action(action, async (ctx) => { await ctx.answerCbQuery(); return ctx.editMessageText('Ta funkcja będzie dostępna po aktywacji konta. Skontaktuj się z operatorem, aby uzyskać pomoc.', backHome) })
 bot.on('text', async (ctx) => {
-  if (ctx.session.awaitingAdminPassword) {
-    ctx.session.awaitingAdminPassword = false
-    if (!isAdmin(ctx) || ctx.message.text !== process.env.ADMIN_PASSWORD) return ctx.reply('Nieprawidłowe hasło lub brak uprawnień.', mainKeyboard(ctx))
-    return ctx.reply('Dostęp przyznany. Otwórz panel administratora:', Markup.inlineKeyboard([
-      [Markup.button.url('Otwórz dashboard', ADMIN_DASHBOARD_URL)],
-      [Markup.button.callback('🏠 Dom', 'home')],
-    ]))
-  }
   if (ctx.message.text.startsWith('Opinia:')) return ctx.reply('Dziękujemy za opinię. Została przekazana zespołowi.', mainKeyboard(ctx))
   return ctx.reply('Nie rozpoznaję tej opcji. Wybierz przycisk z menu.', mainKeyboard(ctx))
 })
 
 app.get('/api/bot', (_req, res) => res.status(200).json({ ok: true, service: 'leviafan-telegram-bot' }))
 app.post('/api/bot', async (req, res) => {
-  if (process.env.TELEGRAM_WEBHOOK_SECRET && req.headers['x-telegram-bot-api-secret-token'] !== process.env.TELEGRAM_WEBHOOK_SECRET) return res.status(401).json({ ok: false })
+  if (!process.env.TELEGRAM_WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== process.env.TELEGRAM_WEBHOOK_SECRET) return res.status(401).json({ ok: false })
   try { await bot.handleUpdate(req.body); return res.status(200).json({ ok: true }) } catch (error) { console.error('[leviafan-bot]', error); return res.status(200).json({ ok: false }) }
 })
 

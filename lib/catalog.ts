@@ -1,6 +1,6 @@
 import { Pool } from "pg"
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 
 export const ADMIN_IDS = new Set(["6506504589", "5756373450", "6590919667"])
 
